@@ -1,12 +1,12 @@
 # GeoRefiner
 
-**Contributor:** chenhaijier | **Paper:** Not public yet | **arXiv:** Not public yet | **Original code:** Not public yet
+GeoRefiner is a geometry-conditioned, plug-and-play action refinement framework for vision-language-action models.
 
-`GeoRefiner` uses X-VLA as its base policy and refines the nominal action chunk before execution. This eval-only adapter supports RoboDojo with `env_cfg_type=arx_x5` and `action_type=ee`; the minimal GeoRefiner inference code is included under `georefiner/`.
+A base VLA can often predict an action trajectory with the correct task intent, while small errors in position, orientation, or contact may still lead to failures during fine-grained manipulation. GeoRefiner works downstream of the base policy and refines its nominal action trajectory using geometric information extracted from RGB observations.
 
-Shared conventions — argument meanings, checkpoint naming, split-machine deployment, `EVAL_ENV_TYPE` — are documented in the [XPolicyLab README](../../README.md). Official results: [RoboDojo LeaderBoard](https://robodojo-benchmark.com/LeaderBoard).
+Instead of modifying or retraining the VLA backbone, GeoRefiner predicts bounded residual corrections through an independent refinement module. This design allows the refiner to be combined with different VLA policies and adapted to different robot systems with lightweight benchmark-specific interfaces.
 
-## Installation
+## Setup
 
 ```bash
 cd XPolicyLab/policy/GeoRefiner
@@ -14,50 +14,33 @@ bash install.sh
 conda activate XVLA
 ```
 
-Set `XVLA_CONDA_ENV` to use a different conda environment name.
-
-## Data Processing
-
-Not included. This is an eval-only submission.
-
-## Training
-
-Not included. GeoRefiner training code will be released separately; release ETA: coming soon.
-
-## Model Assets
-
-The reproducible configuration is:
-
-- X-VLA checkpoint: [`RoboDojo-sim-arx_x5-ee-0/ckpt-100000`](https://huggingface.co/Hazel500am/X-VLA-GeoRefiner-RoboDojo/tree/44870539ffabd538a10849809c5bc34e3c93bbff/xvla/RoboDojo-sim-arx_x5-ee-0/ckpt-100000)
-- GeoRefiner: [`georefiner_xvla_trained_fp32.pt`](https://huggingface.co/Hazel500am/X-VLA-GeoRefiner-RoboDojo/blob/44870539ffabd538a10849809c5bc34e3c93bbff/georefiner_xvla_trained_fp32.pt)
-
-Download both checkpoints from the Hugging Face repository:
+Download the required checkpoints:
 
 ```bash
-cd XPolicyLab/policy/GeoRefiner
 bash download_checkpoint.sh
 ```
-
-The script installs the X-VLA checkpoint under the sibling `X_VLA/checkpoints/` adapter directory and the GeoRefiner assets under this adapter's `checkpoints/` directory. The `ckpt_name` argument selects the X-VLA checkpoint. `GEOREFINER_CHECKPOINT` may override the GeoRefiner checkpoint path.
 
 ## Evaluation
 
 ```bash
-cd XPolicyLab/policy/GeoRefiner
-bash eval.sh <bench_name> <task_name> <xvla_ckpt_name> <env_cfg_type> ee <seed> \
-  <policy_gpu_id> <env_gpu_id> <policy_conda_env> <eval_env_conda_env>
+bash eval.sh \
+  RoboDojo <task_name> RoboDojo-sim-arx_x5-ee-0 \
+  arx_x5 ee 0 \
+  <policy_gpu_id> <env_gpu_id> XVLA RoboDojo
 ```
 
 Example:
 
 ```bash
-cd XPolicyLab/policy/GeoRefiner
-EVAL_ENV_TYPE=debug bash eval.sh \
-  RoboDojo insert_key RoboDojo-sim-arx_x5-ee-0 arx_x5 ee 0 0 0 XVLA RoboDojo
+bash eval.sh \
+  RoboDojo insert_key RoboDojo-sim-arx_x5-ee-0 \
+  arx_x5 ee 0 0 0 XVLA RoboDojo
 ```
 
-Leave `EVAL_ENV_TYPE` unset for simulator evaluation. Set `DEBUG_OBS_ENCODED=1` for the encoded-observation debug check.
+For a quick debug run:
 
-## Configuration
-
-`GEOREFINER_MODE` accepts `refine` (default), `shadow`, or `disabled`. Local assets may be selected with `GEOREFINER_CHECKPOINT` and `GEOREFINER_ARTIFACT_DIR`.
+```bash
+EVAL_ENV_TYPE=debug bash eval.sh \
+  RoboDojo insert_key RoboDojo-sim-arx_x5-ee-0 \
+  arx_x5 ee 0 0 0 XVLA RoboDojo
+```
